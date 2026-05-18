@@ -3,6 +3,7 @@ import type { MarketInstrument, MarketRange } from "@/types/market";
 
 type YahooInstrumentConfig = Pick<MarketInstrument, "id" | "name" | "symbol" | "unit"> & {
   fallbackPreviousClose: number;
+  dataInterval?: MarketInstrument["dataInterval"];
   valueScale?: number;
 };
 
@@ -50,8 +51,35 @@ export const yahooInstruments = {
     unit: "percent",
     fallbackPreviousClose: 4.4,
     valueScale: 0.1
+  },
+  usdcny: {
+    id: "usdcny",
+    name: "USD/CNY",
+    symbol: "CNY=X",
+    unit: "cny",
+    fallbackPreviousClose: 7.2
   }
-} satisfies Record<MarketInstrument["id"], YahooInstrumentConfig>;
+} satisfies Record<"gold" | "dxy" | "us10y" | "usdcny", YahooInstrumentConfig>;
+
+export function getYahooInterval(range: MarketRange, id: MarketInstrument["id"]): "60m" | "1d" {
+  return id === "gold" && range === "1M" ? "60m" : "1d";
+}
+
+export function buildYahooChartUrl(
+  symbol: string,
+  range: MarketRange,
+  id: MarketInstrument["id"]
+): string {
+  const params = new URLSearchParams({
+    range: YAHOO_RANGE_MAP[range],
+    interval: getYahooInterval(range, id),
+    events: "history"
+  });
+
+  return `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+    symbol
+  )}?${params.toString()}`;
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
@@ -61,8 +89,14 @@ function finiteNumber(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-function toDateString(timestampSeconds: number): string {
-  return new Date(timestampSeconds * 1000).toISOString().slice(0, 10);
+function toPointDate(timestampSeconds: number, interval: MarketInstrument["dataInterval"]): string {
+  const date = new Date(timestampSeconds * 1000);
+
+  if (interval === "60m") {
+    return date.toISOString().slice(0, 16).replace("T", " ");
+  }
+
+  return date.toISOString().slice(0, 10);
 }
 
 function getYahooResult(payload: unknown): YahooResult {
@@ -97,7 +131,7 @@ export function normalizeYahooChartResponse(
         point.timestamp !== undefined && point.value !== undefined
     )
     .map((point) => ({
-      date: toDateString(point.timestamp),
+      date: toPointDate(point.timestamp, config.dataInterval),
       value: point.value * valueScale
     }));
 
@@ -129,6 +163,7 @@ export function normalizeYahooChartResponse(
     change,
     changePercent: (change / previousClose) * 100,
     unit: config.unit,
+    dataInterval: config.dataInterval ?? "1d",
     series,
     explanation: indicatorEducation[config.id]
   };
@@ -160,15 +195,9 @@ export async function fetchYahooInstrument(
   config: YahooInstrumentConfig,
   range: MarketRange
 ): Promise<MarketInstrument> {
-  const params = new URLSearchParams({
-    range: YAHOO_RANGE_MAP[range],
-    interval: "1d",
-    events: "history"
-  });
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
-    config.symbol
-  )}?${params.toString()}`;
+  const interval = getYahooInterval(range, config.id);
+  const url = buildYahooChartUrl(config.symbol, range, config.id);
 
   const payload = await fetchJsonWithTimeout(url, 8000);
-  return normalizeYahooChartResponse(payload, config);
+  return normalizeYahooChartResponse(payload, { ...config, dataInterval: interval });
 }

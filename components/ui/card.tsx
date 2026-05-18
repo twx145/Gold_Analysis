@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-lg border border-slate-800 bg-slate-950/70 shadow-sm", className)}
+      className={cn("rounded-lg border border-slate-800 bg-slate-950/70 shadow-[0_18px_50px_rgba(2,6,23,0.28)]", className)}
       {...props}
     />
   );

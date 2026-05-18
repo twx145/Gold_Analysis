@@ -35,6 +35,7 @@ export function IndicatorEducation({ data }: { data: DashboardPayload }) {
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <EducationBlock education={data.instruments.gold.explanation} title="黄金" />
+        <EducationBlock education={data.instruments.cnyGold.explanation} title="人民币黄金" />
         <EducationBlock education={data.instruments.dxy.explanation} title="DXY" />
         <EducationBlock education={data.instruments.us10y.explanation} title="US10Y" />
         <EducationBlock education={data.fedRate.explanation} title="Fed Rate" />

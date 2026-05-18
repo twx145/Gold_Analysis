@@ -7,6 +7,7 @@ import type {
   MarketRange
 } from "@/types/market";
 import { getOrSetCache } from "@/services/server/cache";
+import { deriveCnyGoldInstrument } from "@/services/server/cny-gold";
 import { readNumberEnv } from "@/services/server/env";
 import { makeFallbackDashboardData, makeFallbackFedRate } from "@/services/server/fallback-data";
 import { fetchFedRateSnapshot } from "@/services/server/fred";
@@ -32,7 +33,7 @@ function qualityFromFailures(failures: number, totalSources: number): DataQualit
 }
 
 async function settleInstrument(
-  id: MarketInstrument["id"],
+  id: "dxy" | "us10y" | "usdcny",
   range: MarketRange,
   fallback: MarketInstrument
 ): Promise<{ value: MarketInstrument; warning?: string; failed: boolean }> {
@@ -93,23 +94,27 @@ async function settleFedRate(
 
 async function loadMarketDashboardData(range: MarketRange): Promise<DashboardPayload> {
   const fallback = makeFallbackDashboardData(range);
-  const [gold, dxy, us10y, fedRate] = await Promise.all([
+  const [gold, usdCny, dxy, us10y, fedRate] = await Promise.all([
     settleGoldInstrument(range, fallback.instruments.gold),
+    settleInstrument("usdcny", range, fallback.instruments.usdcny),
     settleInstrument("dxy", range, fallback.instruments.dxy),
     settleInstrument("us10y", range, fallback.instruments.us10y),
     settleFedRate(makeFallbackFedRate())
   ]);
-  const warnings = [gold.warning, dxy.warning, us10y.warning, fedRate.warning].filter(
+  const warnings = [gold.warning, usdCny.warning, dxy.warning, us10y.warning, fedRate.warning].filter(
     (item): item is string => Boolean(item)
   );
-  const failures = [gold, dxy, us10y, fedRate].filter((item) => item.failed).length;
+  const failures = [gold, usdCny, dxy, us10y, fedRate].filter((item) => item.failed).length;
+  const cnyGold = deriveCnyGoldInstrument(gold.value, usdCny.value);
   const payload: DashboardPayload = {
     range,
     updatedAt: new Date().toISOString(),
-    dataQuality: qualityFromFailures(failures, 4),
+    dataQuality: qualityFromFailures(failures, 5),
     warnings,
     instruments: {
       gold: gold.value,
+      cnyGold,
+      usdcny: usdCny.value,
       dxy: dxy.value,
       us10y: us10y.value
     },

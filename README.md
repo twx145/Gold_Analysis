@@ -114,11 +114,12 @@ https://www.alphavantage.co/documentation/
 
 - 黄金：
   1. Alpha Vantage `GOLD_SILVER_HISTORY`，需要 `ALPHA_VANTAGE_API_KEY`
-  2. Yahoo Finance `GC=F`，不需要 key，作为黄金期货代理
+  2. Yahoo Finance `GC=F`，不需要 key，作为黄金期货代理；`1M` 周期优先使用 `60m` 小时线，长周期使用日线
   3. 本地演示数据
+- 人民币黄金：由 `黄金美元/盎司 × USD/CNY ÷ 31.1034768` 换算为人民币/克
 - 美元指数：Yahoo Finance `DX-Y.NYB`
 - 美国10年期收益率：Yahoo Finance `^TNX`，代码中已按 Yahoo 报价习惯做 0.1 缩放
-- 美联储利率：FRED `FEDFUNDS`，需要 `FRED_API_KEY`
+- 美联储利率：FRED `FEDFUNDS`，需要 `FRED_API_KEY`，图表使用最近约 24 条月度观测
 
 当外部 API 失败或没有配置 key 时，系统会返回带 `warnings` 的 fallback 数据，不会让前端崩溃。
 
@@ -150,6 +151,26 @@ FRED_API_KEY
 ALPHA_VANTAGE_API_KEY
 MARKET_DATA_CACHE_SECONDS
 ```
+
+手动部署命令：
+
+```powershell
+npm run deploy:netlify
+```
+
+如果你只想快速部署，跳过测试检查：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/deploy-netlify.ps1 -SkipChecks
+```
+
+第一次在自己电脑部署前，需要登录 Netlify CLI：
+
+```powershell
+npx netlify login
+```
+
+密钥不要写进部署脚本。线上密钥只填在 Netlify 的 Environment variables；本地调试密钥只填在 `.env.local`。
 
 ## 验证命令
 

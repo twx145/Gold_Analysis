@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { normalizeYahooChartResponse } from "@/services/server/yahoo-finance";
+import { buildYahooChartUrl, normalizeYahooChartResponse } from "@/services/server/yahoo-finance";
 
 describe("normalizeYahooChartResponse", () => {
+  it("uses hourly Yahoo data for the 1M gold chart and daily data for longer ranges", () => {
+    const hourlyUrl = new URL(buildYahooChartUrl("GC=F", "1M", "gold"));
+    const dailyUrl = new URL(buildYahooChartUrl("GC=F", "3M", "gold"));
+
+    expect(hourlyUrl.searchParams.get("range")).toBe("1mo");
+    expect(hourlyUrl.searchParams.get("interval")).toBe("60m");
+    expect(dailyUrl.searchParams.get("range")).toBe("3mo");
+    expect(dailyUrl.searchParams.get("interval")).toBe("1d");
+  });
+
   it("turns a Yahoo chart payload into ordered points and daily change data", () => {
     const result = normalizeYahooChartResponse(
       {

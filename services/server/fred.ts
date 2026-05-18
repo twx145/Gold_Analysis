@@ -12,6 +12,37 @@ function parseRate(value: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+export function normalizeFredRateSnapshot(payload: { observations?: FredObservation[] }): FedRateSnapshot {
+  const series = (payload.observations ?? [])
+    .map((observation) => {
+      const value = parseRate(observation.value);
+      return value === undefined ? undefined : { date: observation.date, value };
+    })
+    .filter((point): point is { date: string; value: number } => point !== undefined)
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (series.length < 2) {
+    throw new Error("FRED response did not include usable FEDFUNDS observations");
+  }
+
+  const current = series.at(-1);
+  const previous = series.at(-2);
+
+  if (!current || !previous) {
+    throw new Error("FRED response did not include usable FEDFUNDS observations");
+  }
+
+  return {
+    currentRate: current.value,
+    previousRate: previous.value,
+    change: current.value - previous.value,
+    lastUpdated: current.date,
+    source: "FRED FEDFUNDS",
+    series,
+    explanation: indicatorEducation.fedRate
+  };
+}
+
 export async function fetchFedRateSnapshot(): Promise<FedRateSnapshot> {
   const apiKey = readServerEnv("FRED_API_KEY");
 
@@ -24,7 +55,7 @@ export async function fetchFedRateSnapshot(): Promise<FedRateSnapshot> {
     api_key: apiKey,
     file_type: "json",
     sort_order: "desc",
-    limit: "2"
+    limit: "24"
   });
 
   const response = await fetch(
@@ -35,23 +66,5 @@ export async function fetchFedRateSnapshot(): Promise<FedRateSnapshot> {
     throw new Error(`FRED request failed with ${response.status}`);
   }
 
-  const payload = (await response.json()) as { observations?: FredObservation[] };
-  const observations = payload.observations ?? [];
-  const current = observations[0];
-  const previous = observations[1];
-  const currentRate = current ? parseRate(current.value) : undefined;
-  const previousRate = previous ? parseRate(previous.value) : undefined;
-
-  if (currentRate === undefined || previousRate === undefined) {
-    throw new Error("FRED response did not include usable FEDFUNDS observations");
-  }
-
-  return {
-    currentRate,
-    previousRate,
-    change: currentRate - previousRate,
-    lastUpdated: current.date,
-    source: "FRED FEDFUNDS",
-    explanation: indicatorEducation.fedRate
-  };
+  return normalizeFredRateSnapshot((await response.json()) as { observations?: FredObservation[] });
 }

@@ -41,6 +41,20 @@ function payload(
     warnings: [],
     instruments: {
       gold: instrument("gold", 0.3),
+      cnyGold: {
+        ...instrument("gold", 0.3),
+        id: "cnyGold",
+        name: "人民币黄金",
+        symbol: "CNY/g",
+        unit: "cny"
+      },
+      usdcny: {
+        ...instrument("gold", 0.1),
+        id: "usdcny",
+        name: "USD/CNY",
+        symbol: "CNY=X",
+        unit: "cny"
+      },
       dxy: instrument("dxy", dxyChange),
       us10y: instrument("us10y", us10yChange)
     },
@@ -50,6 +64,10 @@ function payload(
       change: fedChange,
       lastUpdated: "2026-05-18",
       source: "test",
+      series: [
+        { date: "2026-04-18", value: 4.75 },
+        { date: "2026-05-18", value: 4.75 + fedChange }
+      ],
       explanation: education
     },
     analysis: {

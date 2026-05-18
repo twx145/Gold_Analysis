@@ -4,6 +4,11 @@ const numberFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2
 });
 
+const cnyFormatter = new Intl.NumberFormat("zh-CN", {
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2
+});
+
 const percentFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
   minimumFractionDigits: 2,
@@ -15,6 +20,10 @@ export function formatInstrumentValue(instrument: MarketInstrument): string {
     return `$${numberFormatter.format(instrument.current)}`;
   }
 
+  if (instrument.unit === "cny") {
+    return `¥${cnyFormatter.format(instrument.current)}`;
+  }
+
   if (instrument.unit === "percent") {
     return `${numberFormatter.format(instrument.current)}%`;
   }
@@ -22,11 +31,38 @@ export function formatInstrumentValue(instrument: MarketInstrument): string {
   return numberFormatter.format(instrument.current);
 }
 
+export function formatChartValue(value: number, unit: MarketInstrument["unit"]): string {
+  if (unit === "usd") {
+    return `$${numberFormatter.format(value)}`;
+  }
+
+  if (unit === "cny") {
+    return `¥${cnyFormatter.format(value)}`;
+  }
+
+  if (unit === "percent") {
+    return `${numberFormatter.format(value)}%`;
+  }
+
+  return numberFormatter.format(value);
+}
+
 export function formatChange(value: number, unit: MarketInstrument["unit"]): string {
   const sign = value > 0 ? "+" : "";
-  const suffix = unit === "percent" ? " pts" : "";
 
-  return `${sign}${numberFormatter.format(value)}${suffix}`;
+  if (unit === "percent") {
+    return `${sign}${numberFormatter.format(value)} pts`;
+  }
+
+  if (unit === "usd") {
+    return `${sign}$${numberFormatter.format(Math.abs(value))}`;
+  }
+
+  if (unit === "cny") {
+    return `${sign}¥${cnyFormatter.format(Math.abs(value))}`;
+  }
+
+  return `${sign}${numberFormatter.format(value)}`;
 }
 
 export function formatChangePercent(value: number): string {
@@ -48,4 +84,20 @@ export function statusLabel(status: MarketStatus): string {
   };
 
   return labels[status];
+}
+
+export function intervalLabel(interval?: MarketInstrument["dataInterval"]): string {
+  if (interval === "60m") {
+    return "小时线";
+  }
+
+  if (interval === "monthly") {
+    return "月度";
+  }
+
+  if (interval === "derived") {
+    return "换算";
+  }
+
+  return "日线";
 }

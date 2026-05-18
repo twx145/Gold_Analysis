@@ -10,14 +10,15 @@ export interface MarketPoint {
 }
 
 export interface MarketInstrument {
-  id: "gold" | "dxy" | "us10y";
+  id: "gold" | "dxy" | "us10y" | "usdcny" | "cnyGold";
   name: string;
   symbol: string;
   current: number;
   previousClose: number;
   change: number;
   changePercent: number;
-  unit: "usd" | "index" | "percent";
+  unit: "usd" | "index" | "percent" | "cny";
+  dataInterval?: "60m" | "1d" | "monthly" | "derived";
   series: MarketPoint[];
   explanation: IndicatorEducation;
 }
@@ -28,6 +29,7 @@ export interface FedRateSnapshot {
   change: number;
   lastUpdated: string;
   source: string;
+  series: MarketPoint[];
   explanation: IndicatorEducation;
 }
 
@@ -60,6 +62,8 @@ export interface DashboardPayload {
   warnings: string[];
   instruments: {
     gold: MarketInstrument;
+    cnyGold: MarketInstrument;
+    usdcny: MarketInstrument;
     dxy: MarketInstrument;
     us10y: MarketInstrument;
   };
