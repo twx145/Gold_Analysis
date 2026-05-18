@@ -1,0 +1,8 @@
+{
+  "name": "Gold Macro Analysis Dashboard",
+  "short_name": "Gold Macro",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617"
+}
